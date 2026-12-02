@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  username     String       @unique
+  passwordHash String?
+  createdAt    DateTime     @default(now())
+  series       UserSeries[]
+}
+
+model UserSeries {
+  id           String            @id @default(cuid())
+  userId       String
+  anilistId    Int
+  title        String
+  coverUrl     String?
+  totalVolumes Int?
+  status       String            @default("RELEASING")
+  createdAt    DateTime          @default(now())
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ownedVolumes UserOwnedVolume[]
+
+  @@unique([userId, anilistId])
+  @@index([userId])
+}
+
+model UserOwnedVolume {
+  id           String     @id @default(cuid())
+  userSeriesId String
+  volumeNumber String
+  purchasedAt  DateTime   @default(now())
+  notes        String?
+  userSeries   UserSeries @relation(fields: [userSeriesId], references: [id], onDelete: Cascade)
+
+  @@unique([userSeriesId, volumeNumber])
+  @@index([userSeriesId])
+}
